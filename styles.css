@@ -101,6 +101,13 @@ body {
   filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
 }
 
+#layer-inner {
+  /* Pivot requested at intrinsic pixel (305, 531) for 613x839 sprite. */
+  transform-origin: 49.7553% 63.2896%;
+  --inner-rotate: 0deg;
+  transform: translate(0.2447%, -13.2896%) rotate(var(--inner-rotate));
+}
+
 #layer-back-inner {
   /* Pivot requested at intrinsic pixel (312, 543) for 624x855 sprite. */
   transform-origin: 50% 63.5088%;
@@ -160,7 +167,7 @@ body {
 
 .angles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 

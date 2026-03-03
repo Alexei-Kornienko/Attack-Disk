@@ -1,4 +1,4 @@
-const CACHE_NAME = 'attack-disk-v4';
+const CACHE_NAME = 'attack-disk-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './resources/Sprite/1-PeilungRad_reworked.png',
   './resources/Sprite/2-KursRad_reworked.png',
-  './resources/Sprite/3-LageRad_reworked.png',
+  './resources/Sprite/3-LageRad_reworked_with_arrow.png',
   './resources/Sprite/5-Arrow_reworked.png',
   './resources/Sprite/4-Arrow_reworked.png',
   './resources/Sprite/Klammer_reworked.png',

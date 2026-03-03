@@ -5,6 +5,7 @@
     side1OuterDeg: 'attackDisk.outerDeg',
     side1MiddleDeg: 'attackDisk.middleDeg',
     side1InnerDeg: 'attackDisk.innerDeg',
+    side1MarkerDeg: 'attackDisk.markerDeg',
     side1CursorDeg: 'attackDisk.cursorDeg',
     side2OuterDeg: 'attackDisk.backOuterDeg',
     side2MiddleDeg: 'attackDisk.backMiddleDeg',
@@ -36,6 +37,12 @@
         middle: { min: 0.57, max: 0.70 },
         inner: { min: 0.36, max: 0.57 }
       },
+      markerGrab: {
+        minRadiusNorm: 0.55,
+        maxRadiusNorm: 1.0,
+        halfAngleDeg: 16,
+        zeroOffsetDeg: -90
+      },
       cursorGrab: {
         halfAngleDeg: 60,
         maxRadiusNorm: 0.57 * 0.8,
@@ -56,8 +63,8 @@
     side1: {
       outer: { width: 1133, height: 1132 },
       middle: { width: 873, height: 875 },
-      inner: { width: 613, height: 613 },
-      innerExtension: { width: 128, height: 961 },
+      inner: { width: 613, height: 839 },
+      marker: { width: 128, height: 961 },
       cursor: { width: 347, height: 458 }
     },
     side2: {
@@ -81,7 +88,7 @@
   const state = {
     activeSide: 'side1',
     angles: {
-      side1: { outer: 0, middle: 0, inner: 0, cursor: 0 },
+      side1: { outer: 0, middle: 0, inner: 0, marker: 0, cursor: 0 },
       side2: { outer: 0, middle: 0, inner: 0, cursor: 0 }
     },
     lockOuter: true,
@@ -109,8 +116,8 @@
       outer: document.getElementById('layer-outer'),
       middle: document.getElementById('layer-middle'),
       inner: document.getElementById('layer-inner'),
+      marker: document.getElementById('layer-marker'),
       cursor: document.getElementById('layer-cursor'),
-      innerExtension: document.getElementById('layer-inner-extension')
     },
     side2: {
       outer: document.getElementById('layer-back-outer'),
@@ -124,6 +131,7 @@
     outer: document.getElementById('outer-angle'),
     middle: document.getElementById('middle-angle'),
     inner: document.getElementById('inner-angle'),
+    marker: document.getElementById('marker-angle'),
     cursor: document.getElementById('cursor-angle')
   };
 
@@ -200,8 +208,8 @@
     ringLayers.side1.cursor.style.setProperty('--cursor-scale', String(layerAdjustments.side1.cursor.scale));
     ringLayers.side1.outer.style.transform = `rotate(${s1.outer}deg)`;
     ringLayers.side1.middle.style.transform = `rotate(${s1.middle}deg)`;
-    ringLayers.side1.inner.style.transform = `rotate(${s1.inner}deg)`;
-    ringLayers.side1.innerExtension.style.transform = `rotate(${s1.inner}deg)`;
+    ringLayers.side1.inner.style.setProperty('--inner-rotate', `${s1.inner}deg`);
+    ringLayers.side1.marker.style.transform = `rotate(${s1.marker}deg)`;
 
     ringLayers.side2.outer.style.transform = `rotate(${s2.outer}deg)`;
     ringLayers.side2.middle.style.setProperty('--back-middle-rotate', `${s2.middle}deg`);
@@ -224,7 +232,7 @@
     setSize(ringLayers.side1.outer, d1.outer, d1.outer);
     setSize(ringLayers.side1.middle, d1.outer, d1.middle, layerAdjustments.side1.middle);
     setSize(ringLayers.side1.inner, d1.outer, d1.inner);
-    setSize(ringLayers.side1.innerExtension, d1.outer, d1.innerExtension);
+    setSize(ringLayers.side1.marker, d1.outer, d1.marker);
     setSize(ringLayers.side1.cursor, d1.outer, d1.cursor);
 
     const d2 = layerDimensions.side2;
@@ -241,11 +249,13 @@
 
     if (state.activeSide === 'side1') {
       outputs.inner.textContent = `${normalize360(active.inner - active.middle).toFixed(1)}°`;
+      outputs.marker.textContent = `${normalize360(active.marker - active.middle).toFixed(1)}°`;
       outputs.cursor.textContent = `${normalize360(active.cursor - active.outer + 180).toFixed(1)}°`;
       return;
     }
 
     outputs.inner.textContent = `${normalize360(active.inner).toFixed(1)}°`;
+    outputs.marker.textContent = '-';
     outputs.cursor.textContent = `${normalize360(active.cursor).toFixed(1)}°`;
   }
 
@@ -256,6 +266,7 @@
     localStorage.setItem(STORAGE_KEYS.side1OuterDeg, String(state.angles.side1.outer));
     localStorage.setItem(STORAGE_KEYS.side1MiddleDeg, String(state.angles.side1.middle));
     localStorage.setItem(STORAGE_KEYS.side1InnerDeg, String(state.angles.side1.inner));
+    localStorage.setItem(STORAGE_KEYS.side1MarkerDeg, String(state.angles.side1.marker));
     localStorage.setItem(STORAGE_KEYS.side1CursorDeg, String(state.angles.side1.cursor));
 
     localStorage.setItem(STORAGE_KEYS.side2OuterDeg, String(state.angles.side2.outer));
@@ -280,6 +291,7 @@
     state.angles.side1.outer = safeNumber(localStorage.getItem(STORAGE_KEYS.side1OuterDeg), 0);
     state.angles.side1.middle = safeNumber(localStorage.getItem(STORAGE_KEYS.side1MiddleDeg), 0);
     state.angles.side1.inner = safeNumber(localStorage.getItem(STORAGE_KEYS.side1InnerDeg), 0);
+    state.angles.side1.marker = safeNumber(localStorage.getItem(STORAGE_KEYS.side1MarkerDeg), 0);
     state.angles.side1.cursor = safeNumber(localStorage.getItem(STORAGE_KEYS.side1CursorDeg), 0);
 
     state.angles.side2.outer = safeNumber(localStorage.getItem(STORAGE_KEYS.side2OuterDeg), 0);
@@ -353,8 +365,22 @@
     return Math.abs(localDeg) <= cfg.halfAngleDeg;
   }
 
+  function isSide1MarkerGrab(polar) {
+    const cfg = sideConfig.side1.markerGrab;
+    if (polar.r < cfg.minRadiusNorm || polar.r > cfg.maxRadiusNorm) {
+      return false;
+    }
+    const pointerDeg = polar.angleRad * DEG_PER_RAD;
+    const markerDeg = state.angles.side1.marker;
+    const localDeg = normalizeSigned180(pointerDeg - markerDeg - cfg.zeroOffsetDeg);
+    return Math.abs(localDeg) <= cfg.halfAngleDeg;
+  }
+
   function ringFromPointer(polar) {
     if (state.activeSide === 'side1') {
+      if (isSide1MarkerGrab(polar)) {
+        return 'marker';
+      }
       if (isSide1CursorGrab(polar)) {
         return 'cursor';
       }
@@ -442,7 +468,11 @@
   }
 
   function resetActiveSide() {
-    state.angles[state.activeSide] = { outer: 0, middle: 0, inner: 0, cursor: 0 };
+    if (state.activeSide === 'side1') {
+      state.angles.side1 = { outer: 0, middle: 0, inner: 0, marker: 0, cursor: 0 };
+    } else {
+      state.angles.side2 = { outer: 0, middle: 0, inner: 0, cursor: 0 };
+    }
     applyRingTransforms();
     updateOutputs();
     saveState();
