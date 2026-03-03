@@ -14,6 +14,7 @@
     lockOuter: 'attackDisk.lockOuter',
     lockMiddle: 'attackDisk.lockMiddle',
     lockBackOuter: 'attackDisk.lockBackOuter',
+    backCursorScalePct: 'attackDisk.backCursorScalePct',
     flipRadiusPct: 'attackDisk.flipRadiusPct',
     flipAngleDeg: 'attackDisk.flipAngleDeg',
     snapEnabled: 'attackDisk.snapEnabled',
@@ -29,6 +30,9 @@
   const DEFAULT_FLIP_ANGLE_DEG = 48;
   const MIN_FLIP_ANGLE_DEG = 0;
   const MAX_FLIP_ANGLE_DEG = 90;
+  const DEFAULT_BACK_CURSOR_SCALE_PCT = 200;
+  const MIN_BACK_CURSOR_SCALE_PCT = 50;
+  const MAX_BACK_CURSOR_SCALE_PCT = 400;
 
   const sideConfig = {
     side1: {
@@ -71,7 +75,7 @@
       outer: { width: 1137, height: 1134 },
       middle: { width: 932, height: 932 },
       inner: { width: 624, height: 855 },
-      cursor: { width: 70, height: 70 }
+      cursor: { width: 70, height: 305 }
     }
   };
 
@@ -94,6 +98,7 @@
     lockOuter: true,
     lockMiddle: false,
     lockBackOuter: true,
+    backCursorScalePct: DEFAULT_BACK_CURSOR_SCALE_PCT,
     snapEnabled: false,
     snapStep: 5,
     flipRadiusPct: DEFAULT_FLIP_RADIUS_PCT,
@@ -214,7 +219,8 @@
     ringLayers.side2.outer.style.transform = `rotate(${s2.outer}deg)`;
     ringLayers.side2.middle.style.setProperty('--back-middle-rotate', `${s2.middle}deg`);
     ringLayers.side2.inner.style.setProperty('--back-inner-rotate', `${s2.inner}deg`);
-    ringLayers.side2.cursor.style.transform = `rotate(${s2.cursor}deg)`;
+    ringLayers.side2.cursor.style.setProperty('--back-cursor-rotate', `${s2.cursor}deg`);
+    ringLayers.side2.cursor.style.setProperty('--back-cursor-scale', `${state.backCursorScalePct / 100}`);
   }
 
   function applyLayerSizing() {
@@ -277,6 +283,7 @@
     localStorage.setItem(STORAGE_KEYS.lockOuter, state.lockOuter ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.lockMiddle, state.lockMiddle ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.lockBackOuter, state.lockBackOuter ? '1' : '0');
+    localStorage.setItem(STORAGE_KEYS.backCursorScalePct, String(state.backCursorScalePct));
     localStorage.setItem(STORAGE_KEYS.flipRadiusPct, String(state.flipRadiusPct));
     localStorage.setItem(STORAGE_KEYS.flipAngleDeg, String(state.flipAngleDeg));
 
@@ -302,6 +309,16 @@
     state.lockOuter = localStorage.getItem(STORAGE_KEYS.lockOuter) !== '0';
     state.lockMiddle = localStorage.getItem(STORAGE_KEYS.lockMiddle) === '1';
     state.lockBackOuter = localStorage.getItem(STORAGE_KEYS.lockBackOuter) !== '0';
+    state.backCursorScalePct = safeNumber(
+      localStorage.getItem(STORAGE_KEYS.backCursorScalePct),
+      DEFAULT_BACK_CURSOR_SCALE_PCT
+    );
+    if (
+      state.backCursorScalePct < MIN_BACK_CURSOR_SCALE_PCT ||
+      state.backCursorScalePct > MAX_BACK_CURSOR_SCALE_PCT
+    ) {
+      state.backCursorScalePct = DEFAULT_BACK_CURSOR_SCALE_PCT;
+    }
 
     state.snapEnabled = localStorage.getItem(STORAGE_KEYS.snapEnabled) === '1';
     state.snapStep = safeNumber(localStorage.getItem(STORAGE_KEYS.snapStep), 5);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'attack-disk-v5';
+const CACHE_NAME = 'attack-disk-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,7 @@ const CORE_ASSETS = [
   './resources/Sprite/3-LageRad_reworked_with_arrow.png',
   './resources/Sprite/5-Arrow_reworked.png',
   './resources/Sprite/4-Arrow_reworked.png',
-  './resources/Sprite/Klammer_reworked.png',
+  './resources/Sprite/Klammer_reworked_with_arrow.png',
   './resources/Sprite/5-Back-LageRad_reworked.png',
   './resources/Sprite/6-Rueck-Strecke.png',
   './resources/Sprite/7-Rueck-Zeit.png',
