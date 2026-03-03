@@ -233,6 +233,28 @@ body {
   display: none;
 }
 
+.side2-cursor-output {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid #3e4b5f;
+  border-radius: 8px;
+  background: #141c25;
+  width: fit-content;
+}
+
+.side2-cursor-output span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.side2-cursor-output strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
 button,
 select,
 input[type="number"] {

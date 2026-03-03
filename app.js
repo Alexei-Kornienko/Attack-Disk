@@ -137,7 +137,8 @@
     middle: document.getElementById('middle-angle'),
     inner: document.getElementById('inner-angle'),
     marker: document.getElementById('marker-angle'),
-    cursor: document.getElementById('cursor-angle')
+    cursor: document.getElementById('cursor-angle'),
+    side2Cursor: document.getElementById('side2-cursor-angle')
   };
 
   const controls = {
@@ -257,12 +258,14 @@
       outputs.inner.textContent = `${normalize360(active.inner - active.middle).toFixed(1)}°`;
       outputs.marker.textContent = `${normalize360(active.marker - active.middle).toFixed(1)}°`;
       outputs.cursor.textContent = `${normalize360(active.cursor - active.outer + 180).toFixed(1)}°`;
+      outputs.side2Cursor.textContent = '-';
       return;
     }
 
     outputs.inner.textContent = `${normalize360(active.inner).toFixed(1)}°`;
     outputs.marker.textContent = '-';
     outputs.cursor.textContent = `${normalize360(active.cursor).toFixed(1)}°`;
+    outputs.side2Cursor.textContent = `${normalize360(active.cursor - active.outer).toFixed(1)}°`;
   }
 
   function saveState() {
