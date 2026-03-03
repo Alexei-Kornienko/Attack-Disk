@@ -6,6 +6,7 @@
     innerDeg: 'attackDisk.innerDeg',
     cursorDeg: 'attackDisk.cursorDeg',
     lockOuter: 'attackDisk.lockOuter',
+    lockMiddle: 'attackDisk.lockMiddle',
     snapEnabled: 'attackDisk.snapEnabled',
     snapStep: 'attackDisk.snapStep',
     calibrationX: 'attackDisk.calibrationX',
@@ -24,8 +25,8 @@
   };
   const cursorGrab = {
     halfAngleDeg: 60,
-    // 60% of inner ring radius (normalized).
-    maxRadiusNorm: ringConfig.inner.max * 0.6,
+    // 80% of inner ring radius (normalized).
+    maxRadiusNorm: ringConfig.inner.max * 0.8,
     // Keep at 0 unless we need to align with different artwork orientation.
     zeroOffsetDeg: -90
   };
@@ -50,6 +51,7 @@
     innerDeg: 0,
     cursorDeg: 0,
     lockOuter: true,
+    lockMiddle: false,
     snapEnabled: false,
     snapStep: 5,
     calibrationX: 0,
@@ -86,6 +88,7 @@
 
   const controls = {
     lockOuter: document.getElementById('lock-outer'),
+    lockMiddle: document.getElementById('lock-middle'),
     snapToggle: document.getElementById('snap-toggle'),
     snapStep: document.getElementById('snap-step'),
     resetBtn: document.getElementById('reset-btn'),
@@ -180,8 +183,8 @@
   function updateOutputs() {
     outputs.outer.textContent = `${normalize360(state.outerDeg).toFixed(1)}°`;
     outputs.middle.textContent = `${normalize360(state.middleDeg).toFixed(1)}°`;
-    outputs.inner.textContent = `${normalize360(state.innerDeg).toFixed(1)}°`;
-    outputs.cursor.textContent = `${normalize360(state.cursorDeg).toFixed(1)}°`;
+    outputs.inner.textContent = `${normalize360(state.innerDeg - state.middleDeg).toFixed(1)}°`;
+    outputs.cursor.textContent = `${normalize360(state.cursorDeg - state.outerDeg + 180).toFixed(1)}°`;
   }
 
   function saveState() {
@@ -191,6 +194,7 @@
     localStorage.setItem(STORAGE_KEYS.innerDeg, String(state.innerDeg));
     localStorage.setItem(STORAGE_KEYS.cursorDeg, String(state.cursorDeg));
     localStorage.setItem(STORAGE_KEYS.lockOuter, state.lockOuter ? '1' : '0');
+    localStorage.setItem(STORAGE_KEYS.lockMiddle, state.lockMiddle ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.snapEnabled, state.snapEnabled ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.snapStep, String(state.snapStep));
     localStorage.setItem(STORAGE_KEYS.calibrationX, String(state.calibrationX));
@@ -203,6 +207,7 @@
     state.innerDeg = safeNumber(localStorage.getItem(STORAGE_KEYS.innerDeg), 0);
     state.cursorDeg = safeNumber(localStorage.getItem(STORAGE_KEYS.cursorDeg), 0);
     state.lockOuter = localStorage.getItem(STORAGE_KEYS.lockOuter) !== '0';
+    state.lockMiddle = localStorage.getItem(STORAGE_KEYS.lockMiddle) === '1';
 
     state.snapEnabled = localStorage.getItem(STORAGE_KEYS.snapEnabled) === '1';
     state.snapStep = safeNumber(localStorage.getItem(STORAGE_KEYS.snapStep), 5);
@@ -216,6 +221,7 @@
 
   function updateControlValues() {
     controls.lockOuter.checked = state.lockOuter;
+    controls.lockMiddle.checked = state.lockMiddle;
     controls.snapToggle.checked = state.snapEnabled;
     controls.snapStep.value = String(state.snapStep);
     controls.calX.value = String(state.calibrationX);
@@ -285,6 +291,9 @@
     if (ring === 'outer' && state.lockOuter) {
       return;
     }
+    if (ring === 'middle' && state.lockMiddle) {
+      return;
+    }
 
     gesture.active = true;
     gesture.pointerId = event.pointerId;
@@ -349,6 +358,11 @@
   function bindControls() {
     controls.lockOuter.addEventListener('change', () => {
       state.lockOuter = controls.lockOuter.checked;
+      saveState();
+    });
+
+    controls.lockMiddle.addEventListener('change', () => {
+      state.lockMiddle = controls.lockMiddle.checked;
       saveState();
     });
 

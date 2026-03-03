@@ -1,113 +1,85 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#1f252d" />
-    <title>Attack Disk</title>
-    <link rel="manifest" href="manifest.json" />
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <main id="app" aria-label="WW2 submarine attack disk simulator">
-      <section id="disk-area" aria-label="Attack disk interaction area">
-        <div id="disk-stage" role="application" aria-label="Rotate rings with touch or mouse">
-          <div class="base-plate" aria-hidden="true"></div>
 
-          <img
-            id="layer-outer"
-            class="disk-layer rotatable"
-            src="resources/Sprite/1-PeilungRad_reworked.png"
-            alt="Outer ring"
-            draggable="false"
-          />
-          <img
-            id="layer-middle"
-            class="disk-layer rotatable"
-            src="resources/Sprite/2-KursRad_reworked.png"
-            alt="Middle ring"
-            draggable="false"
-          />
-          <img
-            id="layer-inner"
-            class="disk-layer rotatable"
-            src="resources/Sprite/3-LageRad_reworked.png"
-            alt="Inner ring"
-            draggable="false"
-          />
-          <img
-            id="layer-inner-extension"
-            class="disk-layer rotatable"
-            src="resources/Sprite/5-Arrow_reworked.png"
-            alt="Inner ring extension marker"
-            draggable="false"
-          />
-          <img
-            id="layer-cursor"
-            class="disk-layer rotatable"
-            src="resources/Sprite/4-Arrow_reworked.png"
-            alt="Sector ring"
-            draggable="false"
-          />
-          <img
-            id="layer-cap"
-            class="disk-layer static-layer"
-            src="resources/Sprite/Klammer_reworked.png"
-            alt="Center cap"
-            draggable="false"
-          />
-        </div>
-      </section>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f252d" />
+  <title>Attack Disk</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
 
-      <section id="controls" aria-label="Attack disk controls">
-        <div class="angles">
-          <div><span>Outer</span><strong id="outer-angle">0.0°</strong></div>
-          <div><span>Middle</span><strong id="middle-angle">0.0°</strong></div>
-          <div><span>Inner</span><strong id="inner-angle">0.0°</strong></div>
-          <div><span>Sector</span><strong id="cursor-angle">0.0°</strong></div>
-        </div>
+<body>
+  <main id="app" aria-label="WW2 submarine attack disk simulator">
+    <section id="disk-area" aria-label="Attack disk interaction area">
+      <div id="disk-stage" role="application" aria-label="Rotate rings with touch or mouse">
+        <div class="base-plate" aria-hidden="true"></div>
 
-        <div class="control-row">
-          <label for="lock-outer" class="inline-control">
-            <input type="checkbox" id="lock-outer" checked />
-            Lock outer
+        <img id="layer-outer" class="disk-layer rotatable" src="resources/Sprite/1-PeilungRad_reworked.png" alt="Outer ring" draggable="false" />
+        <img id="layer-middle" class="disk-layer rotatable" src="resources/Sprite/2-KursRad_reworked.png" alt="Middle ring" draggable="false" />
+        <img id="layer-inner" class="disk-layer rotatable" src="resources/Sprite/3-LageRad_reworked.png" alt="Inner ring" draggable="false" />
+        <img id="layer-inner-extension" class="disk-layer rotatable" src="resources/Sprite/5-Arrow_reworked.png" alt="Inner ring extension marker"
+          draggable="false" />
+        <img id="layer-cursor" class="disk-layer rotatable" src="resources/Sprite/4-Arrow_reworked.png" alt="Sector ring" draggable="false" />
+        <img id="layer-cap" class="disk-layer static-layer" src="resources/Sprite/Klammer_reworked.png" alt="Center cap" draggable="false" />
+      </div>
+    </section>
+
+    <section id="controls" aria-label="Attack disk controls">
+      <div class="angles">
+        <div><span>Пеленг</span><strong id="outer-angle">0.0°</strong></div>
+        <div><span>Курс</span><strong id="middle-angle">0.0°</strong></div>
+        <div><span>Курс Цели</span><strong id="inner-angle">0.0°</strong></div>
+        <div><span>Пеленг Цели</span><strong id="cursor-angle">0.0°</strong></div>
+      </div>
+
+      <div class="control-row">
+        <label for="lock-outer" class="inline-control">
+          <input type="checkbox" id="lock-outer" checked />
+          Lock outer
+        </label>
+        <label for="lock-middle" class="inline-control">
+          <input type="checkbox" id="lock-middle" />
+          Lock middle
+        </label>
+        <label for="snap-toggle" class="inline-control">
+          <input type="checkbox" id="snap-toggle" />
+          Snap
+        </label>
+        <label for="snap-step" class="inline-control">
+          Step
+          <select id="snap-step">
+            <option value="1">1°</option>
+            <option value="5" selected>5°</option>
+          </select>
+        </label>
+        <button id="reset-btn" type="button">Reset</button>
+      </div>
+
+      <details id="calibration-panel">
+        <summary>
+          <label for="calibrate-toggle" class="inline-control">
+            <input id="calibrate-toggle" type="checkbox" />
+            Calibration mode
           </label>
-          <label for="snap-toggle" class="inline-control">
-            <input type="checkbox" id="snap-toggle" />
-            Snap
+        </summary>
+        <div class="control-row calibration-row">
+          <label for="cal-x" class="inline-control">
+            X(px)
+            <input id="cal-x" type="number" step="0.5" value="0" />
           </label>
-          <label for="snap-step" class="inline-control">
-            Step
-            <select id="snap-step">
-              <option value="1">1°</option>
-              <option value="5" selected>5°</option>
-            </select>
+          <label for="cal-y" class="inline-control">
+            Y(px)
+            <input id="cal-y" type="number" step="0.5" value="0" />
           </label>
-          <button id="reset-btn" type="button">Reset</button>
+          <button id="cal-reset" type="button">Reset center</button>
         </div>
+      </details>
+    </section>
+  </main>
 
-        <details id="calibration-panel">
-          <summary>
-            <label for="calibrate-toggle" class="inline-control">
-              <input id="calibrate-toggle" type="checkbox" />
-              Calibration mode
-            </label>
-          </summary>
-          <div class="control-row calibration-row">
-            <label for="cal-x" class="inline-control">
-              X(px)
-              <input id="cal-x" type="number" step="0.5" value="0" />
-            </label>
-            <label for="cal-y" class="inline-control">
-              Y(px)
-              <input id="cal-y" type="number" step="0.5" value="0" />
-            </label>
-            <button id="cal-reset" type="button">Reset center</button>
-          </div>
-        </details>
-      </section>
-    </main>
+  <script src="app.js"></script>
+</body>
 
-    <script src="app.js"></script>
-  </body>
 </html>
