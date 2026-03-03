@@ -25,7 +25,8 @@
 
         <img id="layer-back-outer" class="disk-layer rotatable layer-side2" src="resources/Sprite/5-Back-LageRad_reworked.png" alt="Back side ring 1"
           draggable="false" />
-        <img id="layer-back-middle" class="disk-layer rotatable layer-side2" src="resources/Sprite/6-Rueck-Strecke.png" alt="Back side ring 2" draggable="false" />
+        <img id="layer-back-middle" class="disk-layer rotatable layer-side2" src="resources/Sprite/6-Rueck-Strecke.png" alt="Back side ring 2"
+          draggable="false" />
         <img id="layer-back-inner" class="disk-layer rotatable layer-side2" src="resources/Sprite/7-Rueck-Zeit.png" alt="Back side ring 3" draggable="false" />
         <img id="layer-back-cursor" class="disk-layer rotatable layer-side2" src="resources/Sprite/Klammer_reworked.png" alt="Back side ring 4"
           draggable="false" />
@@ -43,64 +44,38 @@
       <div class="angles">
         <div><span>Пеленг</span><strong id="outer-angle">0.0°</strong></div>
         <div><span>Курс</span><strong id="middle-angle">0.0°</strong></div>
-        <div><span>Курс Цели</span><strong id="inner-angle">0.0°</strong></div>
-        <div><span>Пеленг Цели</span><strong id="cursor-angle">0.0°</strong></div>
+        <div><span>Курс Цілі</span><strong id="inner-angle">0.0°</strong></div>
+        <div><span>Пеленг Цілі</span><strong id="cursor-angle">0.0°</strong></div>
       </div>
 
       <div class="control-row">
         <label for="lock-outer" class="inline-control">
           <input type="checkbox" id="lock-outer" checked />
-          Lock outer
+          Заблокувати шкалу пеленгу
         </label>
         <label for="lock-middle" class="inline-control">
           <input type="checkbox" id="lock-middle" />
-          Lock middle
+          Заблокувати шкалу курсу
         </label>
         <label for="lock-back-outer" class="inline-control side2-only">
           <input type="checkbox" id="lock-back-outer" checked />
-          Lock side2 ring 1
+          Заблокувати кутову шкалу
         </label>
+        <button id="reset-btn" type="button">Reset</button>
+      </div>
+
+      <div class="control-row control-row-snap">
         <label for="snap-toggle" class="inline-control">
           <input type="checkbox" id="snap-toggle" />
-          Snap
+          Округляти до
         </label>
         <label for="snap-step" class="inline-control">
-          Step
           <select id="snap-step">
             <option value="1">1°</option>
             <option value="5" selected>5°</option>
           </select>
         </label>
-        <button id="reset-btn" type="button">Reset</button>
       </div>
-
-      <details id="calibration-panel">
-        <summary>
-          <label for="calibrate-toggle" class="inline-control">
-            <input id="calibrate-toggle" type="checkbox" />
-            Calibration mode
-          </label>
-        </summary>
-        <div class="control-row calibration-row">
-          <label for="cal-x" class="inline-control">
-            X(px)
-            <input id="cal-x" type="number" step="0.5" value="0" />
-          </label>
-          <label for="cal-y" class="inline-control">
-            Y(px)
-            <input id="cal-y" type="number" step="0.5" value="0" />
-          </label>
-          <label for="flip-radius" class="inline-control">
-            Switch radius (%)
-            <input id="flip-radius" type="number" min="30" max="70" step="0.5" value="59" />
-          </label>
-          <label for="flip-angle" class="inline-control">
-            Switch angle (deg)
-            <input id="flip-angle" type="number" min="0" max="90" step="0.1" value="45" />
-          </label>
-          <button id="cal-reset" type="button">Reset center</button>
-        </div>
-      </details>
     </section>
   </main>
 

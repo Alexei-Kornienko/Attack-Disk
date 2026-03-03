@@ -16,9 +16,7 @@
     flipRadiusPct: 'attackDisk.flipRadiusPct',
     flipAngleDeg: 'attackDisk.flipAngleDeg',
     snapEnabled: 'attackDisk.snapEnabled',
-    snapStep: 'attackDisk.snapStep',
-    calibrationX: 'attackDisk.calibrationX',
-    calibrationY: 'attackDisk.calibrationY'
+    snapStep: 'attackDisk.snapStep'
   };
 
   const STORAGE_VERSION = '2';
@@ -91,11 +89,8 @@
     lockBackOuter: true,
     snapEnabled: false,
     snapStep: 5,
-    calibrationX: 0,
-    calibrationY: 0,
     flipRadiusPct: DEFAULT_FLIP_RADIUS_PCT,
-    flipAngleDeg: DEFAULT_FLIP_ANGLE_DEG,
-    calibrateMode: false
+    flipAngleDeg: DEFAULT_FLIP_ANGLE_DEG
   };
 
   const gesture = {
@@ -139,12 +134,6 @@
     snapToggle: document.getElementById('snap-toggle'),
     snapStep: document.getElementById('snap-step'),
     resetBtn: document.getElementById('reset-btn'),
-    calibrateToggle: document.getElementById('calibrate-toggle'),
-    calX: document.getElementById('cal-x'),
-    calY: document.getElementById('cal-y'),
-    flipRadius: document.getElementById('flip-radius'),
-    flipAngle: document.getElementById('flip-angle'),
-    calReset: document.getElementById('cal-reset'),
     toSide1: document.getElementById('to-side1'),
     toSide2: document.getElementById('to-side2')
   };
@@ -282,8 +271,6 @@
 
     localStorage.setItem(STORAGE_KEYS.snapEnabled, state.snapEnabled ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.snapStep, String(state.snapStep));
-    localStorage.setItem(STORAGE_KEYS.calibrationX, String(state.calibrationX));
-    localStorage.setItem(STORAGE_KEYS.calibrationY, String(state.calibrationY));
   }
 
   function loadState() {
@@ -310,8 +297,6 @@
       state.snapStep = 5;
     }
 
-    state.calibrationX = safeNumber(localStorage.getItem(STORAGE_KEYS.calibrationX), 0);
-    state.calibrationY = safeNumber(localStorage.getItem(STORAGE_KEYS.calibrationY), 0);
     const rawFlipRadius = localStorage.getItem(STORAGE_KEYS.flipRadiusPct);
     if (rawFlipRadius === null) {
       state.flipRadiusPct = DEFAULT_FLIP_RADIUS_PCT;
@@ -336,30 +321,18 @@
     }
   }
 
-  function setCalibrationControlsEnabled(enabled) {
-    controls.calX.disabled = !enabled;
-    controls.calY.disabled = !enabled;
-    controls.calReset.disabled = !enabled;
-  }
-
   function updateControlValues() {
     controls.lockOuter.checked = state.lockOuter;
     controls.lockMiddle.checked = state.lockMiddle;
     controls.lockBackOuter.checked = state.lockBackOuter;
     controls.snapToggle.checked = state.snapEnabled;
     controls.snapStep.value = String(state.snapStep);
-    controls.calX.value = String(state.calibrationX);
-    controls.calY.value = String(state.calibrationY);
-    controls.flipRadius.value = String(state.flipRadiusPct);
-    controls.flipAngle.value = String(state.flipAngleDeg);
-    controls.calibrateToggle.checked = state.calibrateMode;
-    setCalibrationControlsEnabled(state.calibrateMode);
   }
 
   function pointToPolar(clientX, clientY) {
     const rect = stage.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2 + state.calibrationX;
-    const centerY = rect.top + rect.height / 2 + state.calibrationY;
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
 
     const dx = clientX - centerX;
     const dy = clientY - centerY;
@@ -526,46 +499,6 @@
 
     controls.resetBtn.addEventListener('click', resetActiveSide);
 
-    controls.calibrateToggle.addEventListener('change', () => {
-      state.calibrateMode = controls.calibrateToggle.checked;
-      setCalibrationControlsEnabled(state.calibrateMode);
-    });
-
-    function commitCalibration() {
-      state.calibrationX = safeNumber(controls.calX.value, 0);
-      state.calibrationY = safeNumber(controls.calY.value, 0);
-      controls.calX.value = String(state.calibrationX);
-      controls.calY.value = String(state.calibrationY);
-      saveState();
-    }
-
-    controls.calX.addEventListener('change', commitCalibration);
-    controls.calY.addEventListener('change', commitCalibration);
-    controls.flipRadius.addEventListener('change', () => {
-      const parsed = safeNumber(controls.flipRadius.value, DEFAULT_FLIP_RADIUS_PCT);
-      const clamped = Math.min(MAX_FLIP_RADIUS_PCT, Math.max(MIN_FLIP_RADIUS_PCT, parsed));
-      state.flipRadiusPct = clamped;
-      controls.flipRadius.value = String(state.flipRadiusPct);
-      applyFlipPlacement();
-      saveState();
-    });
-
-    controls.flipAngle.addEventListener('change', () => {
-      const parsed = safeNumber(controls.flipAngle.value, DEFAULT_FLIP_ANGLE_DEG);
-      const clamped = Math.min(MAX_FLIP_ANGLE_DEG, Math.max(MIN_FLIP_ANGLE_DEG, parsed));
-      state.flipAngleDeg = clamped;
-      controls.flipAngle.value = String(state.flipAngleDeg);
-      applyFlipPlacement();
-      saveState();
-    });
-
-    controls.calReset.addEventListener('click', () => {
-      state.calibrationX = 0;
-      state.calibrationY = 0;
-      controls.calX.value = '0';
-      controls.calY.value = '0';
-      saveState();
-    });
   }
 
   function bindPointerHandlers() {

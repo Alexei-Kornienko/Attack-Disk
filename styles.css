@@ -192,6 +192,11 @@ body {
   flex-wrap: wrap;
 }
 
+.control-row-snap {
+  border-top: 1px solid #364254;
+  padding-top: 8px;
+}
+
 .inline-control {
   display: inline-flex;
   align-items: center;
@@ -234,24 +239,6 @@ select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-#calibration-panel {
-  border-top: 1px solid #364254;
-  padding-top: 6px;
-}
-
-#calibration-panel summary {
-  cursor: pointer;
-  list-style: none;
-}
-
-#calibration-panel summary::-webkit-details-marker {
-  display: none;
-}
-
-.calibration-row {
-  margin-top: 8px;
 }
 
 @media (max-height: 640px) {
