@@ -138,7 +138,8 @@
     inner: document.getElementById('inner-angle'),
     marker: document.getElementById('marker-angle'),
     cursor: document.getElementById('cursor-angle'),
-    side2Cursor: document.getElementById('side2-cursor-angle')
+    side2Cursor: document.getElementById('side2-cursor-angle'),
+    side2Aob: document.getElementById('side2-aob-angle')
   };
 
   const controls = {
@@ -159,6 +160,47 @@
 
   function normalize360(deg) {
     return ((deg % 360) + 360) % 360;
+  }
+
+  function toAcute90(deg) {
+    const abs = Math.abs(normalizeSigned180(deg));
+    return abs > 90 ? 180 - abs : abs;
+  }
+
+  function computeAobFromSide1() {
+    const src = state.angles.side1;
+    const innerAngle = normalize360(src.inner - src.middle);
+    const cursorAngle = normalize360(src.cursor - src.outer + 180);
+    return normalizeSigned180(cursorAngle - innerAngle - 180);
+  }
+
+  function computeSide2CursorScaleDeg() {
+    const s2 = state.angles.side2;
+    const relativeDialDeg = normalize360(s2.cursor - s2.outer);
+    const sinScale = Math.pow(10, relativeDialDeg / 360 - 1);
+    return Math.asin(Math.max(0, Math.min(1, sinScale))) * DEG_PER_RAD;
+  }
+
+  function computeLeadMarkerReadingDeg() {
+    const s1 = state.angles.side1;
+    const subCourse = normalize360(s1.outer - s1.middle);
+    const bearing = normalize360(s1.cursor - s1.outer + 180);
+    const bearingProjection = normalizeSigned180(bearing - subCourse);
+
+    const leadAngle = computeSide2CursorScaleDeg();
+    const aob = computeAobFromSide1();
+    const sideSign = aob < 0 ? -1 : aob > 0 ? 1 : 0;
+    const signedLead = sideSign * leadAngle;
+
+    return normalize360(bearingProjection + signedLead);
+  }
+
+  function sinScaleToActualDeg(scaleDeg) {
+    const s = Math.sin(scaleDeg * RAD_PER_DEG);
+    if (s <= 0) {
+      return 0;
+    }
+    return Math.min(360, Math.max(0, 360 * (1 + Math.log10(s))));
   }
 
   function normalizeSigned180(deg) {
@@ -251,8 +293,12 @@
 
   function updateOutputs() {
     const active = getActiveAngles();
+    const aob = computeAobFromSide1();
+    const side = aob < 0 ? 'Port' : aob > 0 ? 'Starboard' : 'Ahead';
+
     outputs.outer.textContent = `${normalize360(active.outer).toFixed(1)}°`;
-    outputs.middle.textContent = `${normalize360(active.middle).toFixed(1)}°`;
+    outputs.middle.textContent = `${normalize360(active.outer - active.middle).toFixed(1)}°`;
+    outputs.side2Aob.textContent = `${aob.toFixed(1)}° (${side})`;
 
     if (state.activeSide === 'side1') {
       outputs.inner.textContent = `${normalize360(active.inner - active.middle).toFixed(1)}°`;
@@ -265,7 +311,8 @@
     outputs.inner.textContent = `${normalize360(active.inner).toFixed(1)}°`;
     outputs.marker.textContent = '-';
     outputs.cursor.textContent = `${normalize360(active.cursor).toFixed(1)}°`;
-    outputs.side2Cursor.textContent = `${normalize360(active.cursor - active.outer).toFixed(1)}°`;
+    const side2CursorScaleDeg = computeSide2CursorScaleDeg();
+    outputs.side2Cursor.textContent = `${side2CursorScaleDeg.toFixed(1)}°`;
   }
 
   function saveState() {
@@ -502,8 +549,20 @@
     if (side !== 'side1' && side !== 'side2') {
       return;
     }
+    const previousSide = state.activeSide;
+    if (side === 'side2') {
+      const aob = computeAobFromSide1();
+      const wrappedSinAngle = toAcute90(aob);
+      state.angles.side2.inner = sinScaleToActualDeg(wrappedSinAngle);
+    }
+    if (previousSide === 'side2' && side === 'side1') {
+      const markerReading = computeLeadMarkerReadingDeg();
+      // Marker readout on side1 is normalized(marker - middle).
+      state.angles.side1.marker = normalize360(markerReading + state.angles.side1.middle);
+    }
     state.activeSide = side;
     applyVisibleSide();
+    applyRingTransforms();
     updateOutputs();
     saveState();
   }
