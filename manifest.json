@@ -1,0 +1,24 @@
+{
+  "name": "WW2 Attack Disk Simulator",
+  "short_name": "Attack Disk",
+  "description": "Dependency-free tactile attack disk simulator for phone and tablet.",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#111820",
+  "theme_color": "#1f252d",
+  "icons": [
+    {
+      "src": "resources/Sprite/1-PeilungRad_reworked.png",
+      "sizes": "1133x1132",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "resources/Sprite/2-KursRad_reworked.png",
+      "sizes": "873x875",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
