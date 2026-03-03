@@ -52,6 +52,9 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  --flip-radius: 59%;
+  --flip-cos: 0.7071;
+  --flip-sin: 0.7071;
 }
 
 .base-plate {
@@ -81,6 +84,14 @@ body {
   pointer-events: none;
 }
 
+#disk-stage[data-side="side1"] .layer-side2 {
+  display: none;
+}
+
+#disk-stage[data-side="side2"] .layer-side1 {
+  display: none;
+}
+
 #layer-cursor {
   /* Pivot requested at intrinsic pixel (173, 428) for 347x458 sprite. */
   transform-origin: 49.8559% 93.4498%;
@@ -90,8 +101,51 @@ body {
   filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
 }
 
+#layer-back-inner {
+  /* Pivot requested at intrinsic pixel (312, 543) for 624x855 sprite. */
+  transform-origin: 50% 63.5088%;
+  --back-inner-rotate: 0deg;
+  transform: translate(0%, -13.5088%) rotate(var(--back-inner-rotate));
+}
+
+#layer-back-middle {
+  /* Pivot requested at intrinsic pixel (463, 461) for 932x932 sprite. */
+  transform-origin: 49.6781% 49.4635%;
+  --back-middle-rotate: 0deg;
+  transform: translate(0.3219%, 0.5365%) rotate(var(--back-middle-rotate));
+}
+
 #layer-cap {
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85));
+}
+
+.side-toggle {
+  position: absolute;
+  left: calc(50% + (var(--flip-radius) * var(--flip-cos)));
+  top: calc(50% - (var(--flip-radius) * var(--flip-sin)));
+  transform: translate(-50%, -50%);
+  width: min(24%, 140px);
+  aspect-ratio: 199 / 168;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.side-toggle img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+#disk-stage[data-side="side1"] #to-side1 {
+  display: none;
+}
+
+#disk-stage[data-side="side2"] #to-side2 {
+  display: none;
 }
 
 #controls {
@@ -144,6 +198,19 @@ body {
   gap: 6px;
   color: var(--text);
   font-size: 0.92rem;
+}
+
+#controls[data-side="side1"] .side2-only {
+  display: none;
+}
+
+#controls[data-side="side2"] label[for="lock-outer"],
+#controls[data-side="side2"] label[for="lock-middle"] {
+  display: none;
+}
+
+#controls[data-side="side2"] .angles {
+  display: none;
 }
 
 button,

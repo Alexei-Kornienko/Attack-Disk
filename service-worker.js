@@ -1,4 +1,4 @@
-const CACHE_NAME = 'attack-disk-v3';
+const CACHE_NAME = 'attack-disk-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,12 @@ const CORE_ASSETS = [
   './resources/Sprite/3-LageRad_reworked.png',
   './resources/Sprite/5-Arrow_reworked.png',
   './resources/Sprite/4-Arrow_reworked.png',
-  './resources/Sprite/Klammer_reworked.png'
+  './resources/Sprite/Klammer_reworked.png',
+  './resources/Sprite/5-Back-LageRad_reworked.png',
+  './resources/Sprite/6-Rueck-Strecke.png',
+  './resources/Sprite/7-Rueck-Zeit.png',
+  './resources/Sprite/switch_time.png',
+  './resources/Sprite/switch_angle.png'
 ];
 
 self.addEventListener('install', (event) => {

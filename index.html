@@ -16,13 +16,26 @@
       <div id="disk-stage" role="application" aria-label="Rotate rings with touch or mouse">
         <div class="base-plate" aria-hidden="true"></div>
 
-        <img id="layer-outer" class="disk-layer rotatable" src="resources/Sprite/1-PeilungRad_reworked.png" alt="Outer ring" draggable="false" />
-        <img id="layer-middle" class="disk-layer rotatable" src="resources/Sprite/2-KursRad_reworked.png" alt="Middle ring" draggable="false" />
-        <img id="layer-inner" class="disk-layer rotatable" src="resources/Sprite/3-LageRad_reworked.png" alt="Inner ring" draggable="false" />
-        <img id="layer-inner-extension" class="disk-layer rotatable" src="resources/Sprite/5-Arrow_reworked.png" alt="Inner ring extension marker"
+        <img id="layer-outer" class="disk-layer rotatable layer-side1" src="resources/Sprite/1-PeilungRad_reworked.png" alt="Outer ring" draggable="false" />
+        <img id="layer-middle" class="disk-layer rotatable layer-side1" src="resources/Sprite/2-KursRad_reworked.png" alt="Middle ring" draggable="false" />
+        <img id="layer-inner" class="disk-layer rotatable layer-side1" src="resources/Sprite/3-LageRad_reworked.png" alt="Inner ring" draggable="false" />
+        <img id="layer-inner-extension" class="disk-layer rotatable layer-side1" src="resources/Sprite/5-Arrow_reworked.png" alt="Inner ring extension marker"
           draggable="false" />
-        <img id="layer-cursor" class="disk-layer rotatable" src="resources/Sprite/4-Arrow_reworked.png" alt="Sector ring" draggable="false" />
-        <img id="layer-cap" class="disk-layer static-layer" src="resources/Sprite/Klammer_reworked.png" alt="Center cap" draggable="false" />
+        <img id="layer-cursor" class="disk-layer rotatable layer-side1" src="resources/Sprite/4-Arrow_reworked.png" alt="Sector ring" draggable="false" />
+
+        <img id="layer-back-outer" class="disk-layer rotatable layer-side2" src="resources/Sprite/5-Back-LageRad_reworked.png" alt="Back side ring 1"
+          draggable="false" />
+        <img id="layer-back-middle" class="disk-layer rotatable layer-side2" src="resources/Sprite/6-Rueck-Strecke.png" alt="Back side ring 2" draggable="false" />
+        <img id="layer-back-inner" class="disk-layer rotatable layer-side2" src="resources/Sprite/7-Rueck-Zeit.png" alt="Back side ring 3" draggable="false" />
+        <img id="layer-back-cursor" class="disk-layer rotatable layer-side2" src="resources/Sprite/Klammer_reworked.png" alt="Back side ring 4"
+          draggable="false" />
+
+        <button id="to-side2" class="side-toggle" type="button" aria-label="Switch to side 2">
+          <img src="resources/Sprite/switch_time.png" alt="" draggable="false" />
+        </button>
+        <button id="to-side1" class="side-toggle" type="button" aria-label="Switch to side 1">
+          <img src="resources/Sprite/switch_angle.png" alt="" draggable="false" />
+        </button>
       </div>
     </section>
 
@@ -42,6 +55,10 @@
         <label for="lock-middle" class="inline-control">
           <input type="checkbox" id="lock-middle" />
           Lock middle
+        </label>
+        <label for="lock-back-outer" class="inline-control side2-only">
+          <input type="checkbox" id="lock-back-outer" checked />
+          Lock side2 ring 1
         </label>
         <label for="snap-toggle" class="inline-control">
           <input type="checkbox" id="snap-toggle" />
@@ -72,6 +89,14 @@
           <label for="cal-y" class="inline-control">
             Y(px)
             <input id="cal-y" type="number" step="0.5" value="0" />
+          </label>
+          <label for="flip-radius" class="inline-control">
+            Switch radius (%)
+            <input id="flip-radius" type="number" min="30" max="70" step="0.5" value="59" />
+          </label>
+          <label for="flip-angle" class="inline-control">
+            Switch angle (deg)
+            <input id="flip-angle" type="number" min="0" max="90" step="0.1" value="45" />
           </label>
           <button id="cal-reset" type="button">Reset center</button>
         </div>

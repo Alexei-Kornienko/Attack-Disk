@@ -1,61 +1,100 @@
 (() => {
   const STORAGE_KEYS = {
     version: 'attackDisk.version',
-    outerDeg: 'attackDisk.outerDeg',
-    middleDeg: 'attackDisk.middleDeg',
-    innerDeg: 'attackDisk.innerDeg',
-    cursorDeg: 'attackDisk.cursorDeg',
+    activeSide: 'attackDisk.activeSide',
+    side1OuterDeg: 'attackDisk.outerDeg',
+    side1MiddleDeg: 'attackDisk.middleDeg',
+    side1InnerDeg: 'attackDisk.innerDeg',
+    side1CursorDeg: 'attackDisk.cursorDeg',
+    side2OuterDeg: 'attackDisk.backOuterDeg',
+    side2MiddleDeg: 'attackDisk.backMiddleDeg',
+    side2InnerDeg: 'attackDisk.backInnerDeg',
+    side2CursorDeg: 'attackDisk.backCursorDeg',
     lockOuter: 'attackDisk.lockOuter',
     lockMiddle: 'attackDisk.lockMiddle',
+    lockBackOuter: 'attackDisk.lockBackOuter',
+    flipRadiusPct: 'attackDisk.flipRadiusPct',
+    flipAngleDeg: 'attackDisk.flipAngleDeg',
     snapEnabled: 'attackDisk.snapEnabled',
     snapStep: 'attackDisk.snapStep',
     calibrationX: 'attackDisk.calibrationX',
     calibrationY: 'attackDisk.calibrationY'
   };
 
-  const STORAGE_VERSION = '1';
+  const STORAGE_VERSION = '2';
   const DEG_PER_RAD = 180 / Math.PI;
   const RAD_PER_DEG = Math.PI / 180;
+  const DEFAULT_FLIP_RADIUS_PCT = 55;
+  const MIN_FLIP_RADIUS_PCT = 30;
+  const MAX_FLIP_RADIUS_PCT = 70;
+  const DEFAULT_FLIP_ANGLE_DEG = 48;
+  const MIN_FLIP_ANGLE_DEG = 0;
+  const MAX_FLIP_ANGLE_DEG = 90;
 
-  const ringConfig = {
-    cursor: { layerId: 'layer-cursor', outputId: 'cursor-angle' },
-    outer: { min: 0.70, max: 0.86, layerId: 'layer-outer', outputId: 'outer-angle' },
-    middle: { min: 0.57, max: 0.70, layerId: 'layer-middle', outputId: 'middle-angle' },
-    inner: { min: 0.36, max: 0.57, layerId: 'layer-inner', outputId: 'inner-angle' }
-  };
-  const cursorGrab = {
-    halfAngleDeg: 60,
-    // 80% of inner ring radius (normalized).
-    maxRadiusNorm: ringConfig.inner.max * 0.8,
-    // Keep at 0 unless we need to align with different artwork orientation.
-    zeroOffsetDeg: -90
+  const sideConfig = {
+    side1: {
+      rings: {
+        outer: { min: 0.70, max: 0.86 },
+        middle: { min: 0.57, max: 0.70 },
+        inner: { min: 0.36, max: 0.57 }
+      },
+      cursorGrab: {
+        halfAngleDeg: 60,
+        maxRadiusNorm: 0.57 * 0.8,
+        zeroOffsetDeg: -90
+      }
+    },
+    side2: {
+      rings: {
+        outer: { min: 0.72, max: 1.0 },
+        middle: { min: 0.58, max: 0.72 },
+        inner: { min: 0.42, max: 0.58 },
+        cursor: { min: 0.0, max: 0.22 }
+      }
+    }
   };
 
   const layerDimensions = {
-    outer: { width: 1133, height: 1132 },
-    middle: { width: 873, height: 875 },
-    inner: { width: 613, height: 613 },
-    innerExtension: { width: 128, height: 961 },
-    cursor: { width: 347, height: 458 },
-    cap: { width: 70, height: 70 }
+    side1: {
+      outer: { width: 1133, height: 1132 },
+      middle: { width: 873, height: 875 },
+      inner: { width: 613, height: 613 },
+      innerExtension: { width: 128, height: 961 },
+      cursor: { width: 347, height: 458 }
+    },
+    side2: {
+      outer: { width: 1137, height: 1134 },
+      middle: { width: 932, height: 932 },
+      inner: { width: 624, height: 855 },
+      cursor: { width: 70, height: 70 }
+    }
   };
 
   const layerAdjustments = {
-    middle: { widthPx: 4, heightPx: 4 },
-    cursor: { scale: 1.2 }
+    side1: {
+      middle: { widthPx: 4, heightPx: 4 },
+      cursor: { scale: 1.2 }
+    },
+    side2: {
+      outer: { widthPx: 0, heightPx: 0 }
+    }
   };
 
   const state = {
-    outerDeg: 0,
-    middleDeg: 0,
-    innerDeg: 0,
-    cursorDeg: 0,
+    activeSide: 'side1',
+    angles: {
+      side1: { outer: 0, middle: 0, inner: 0, cursor: 0 },
+      side2: { outer: 0, middle: 0, inner: 0, cursor: 0 }
+    },
     lockOuter: true,
     lockMiddle: false,
+    lockBackOuter: true,
     snapEnabled: false,
     snapStep: 5,
     calibrationX: 0,
     calibrationY: 0,
+    flipRadiusPct: DEFAULT_FLIP_RADIUS_PCT,
+    flipAngleDeg: DEFAULT_FLIP_ANGLE_DEG,
     calibrateMode: false
   };
 
@@ -68,34 +107,46 @@
   };
 
   const stage = document.getElementById('disk-stage');
+  const controlsRoot = document.getElementById('controls');
+
   const ringLayers = {
-    cursor: document.getElementById(ringConfig.cursor.layerId),
-    outer: document.getElementById(ringConfig.outer.layerId),
-    middle: document.getElementById(ringConfig.middle.layerId),
-    inner: document.getElementById(ringConfig.inner.layerId),
-    innerExtension: document.getElementById('layer-inner-extension')
-  };
-  const staticLayers = {
-    cap: document.getElementById('layer-cap')
+    side1: {
+      outer: document.getElementById('layer-outer'),
+      middle: document.getElementById('layer-middle'),
+      inner: document.getElementById('layer-inner'),
+      cursor: document.getElementById('layer-cursor'),
+      innerExtension: document.getElementById('layer-inner-extension')
+    },
+    side2: {
+      outer: document.getElementById('layer-back-outer'),
+      middle: document.getElementById('layer-back-middle'),
+      inner: document.getElementById('layer-back-inner'),
+      cursor: document.getElementById('layer-back-cursor')
+    }
   };
 
   const outputs = {
-    outer: document.getElementById(ringConfig.outer.outputId),
-    middle: document.getElementById(ringConfig.middle.outputId),
-    inner: document.getElementById(ringConfig.inner.outputId),
-    cursor: document.getElementById(ringConfig.cursor.outputId)
+    outer: document.getElementById('outer-angle'),
+    middle: document.getElementById('middle-angle'),
+    inner: document.getElementById('inner-angle'),
+    cursor: document.getElementById('cursor-angle')
   };
 
   const controls = {
     lockOuter: document.getElementById('lock-outer'),
     lockMiddle: document.getElementById('lock-middle'),
+    lockBackOuter: document.getElementById('lock-back-outer'),
     snapToggle: document.getElementById('snap-toggle'),
     snapStep: document.getElementById('snap-step'),
     resetBtn: document.getElementById('reset-btn'),
     calibrateToggle: document.getElementById('calibrate-toggle'),
     calX: document.getElementById('cal-x'),
     calY: document.getElementById('cal-y'),
-    calReset: document.getElementById('cal-reset')
+    flipRadius: document.getElementById('flip-radius'),
+    flipAngle: document.getElementById('flip-angle'),
+    calReset: document.getElementById('cal-reset'),
+    toSide1: document.getElementById('to-side1'),
+    toSide2: document.getElementById('to-side2')
   };
 
   function safeNumber(value, fallback) {
@@ -128,73 +179,107 @@
     return Math.round(deg / state.snapStep) * state.snapStep;
   }
 
-  function ringKey(ring) {
-    if (ring === 'outer') {
-      return 'outerDeg';
-    }
-    if (ring === 'cursor') {
-      return 'cursorDeg';
-    }
-    if (ring === 'middle') {
-      return 'middleDeg';
-    }
-    return 'innerDeg';
+  function getActiveAngles() {
+    return state.angles[state.activeSide];
   }
 
-  function getStateDeg(ring) {
-    return state[ringKey(ring)];
+  function getAngle(side, ring) {
+    return state.angles[side][ring];
   }
 
-  function setStateDeg(ring, deg) {
-    state[ringKey(ring)] = deg;
+  function setAngle(side, ring, deg) {
+    state.angles[side][ring] = deg;
+  }
+
+  function applyVisibleSide() {
+    stage.dataset.side = state.activeSide;
+    controlsRoot.dataset.side = state.activeSide;
+  }
+
+  function applyFlipPlacement() {
+    const angleRad = state.flipAngleDeg * RAD_PER_DEG;
+    stage.style.setProperty('--flip-cos', Math.cos(angleRad).toFixed(6));
+    stage.style.setProperty('--flip-sin', Math.sin(angleRad).toFixed(6));
+    stage.style.setProperty('--flip-radius', `${state.flipRadiusPct}%`);
   }
 
   function applyRingTransforms() {
-    ringLayers.cursor.style.setProperty('--cursor-rotate', `${state.cursorDeg}deg`);
-    ringLayers.cursor.style.setProperty('--cursor-scale', String(layerAdjustments.cursor.scale));
-    ringLayers.outer.style.transform = `rotate(${state.outerDeg}deg)`;
-    ringLayers.middle.style.transform = `rotate(${state.middleDeg}deg)`;
-    ringLayers.inner.style.transform = `rotate(${state.innerDeg}deg)`;
-    ringLayers.innerExtension.style.transform = `rotate(${state.innerDeg}deg)`;
+    const s1 = state.angles.side1;
+    const s2 = state.angles.side2;
+
+    ringLayers.side1.cursor.style.setProperty('--cursor-rotate', `${s1.cursor}deg`);
+    ringLayers.side1.cursor.style.setProperty('--cursor-scale', String(layerAdjustments.side1.cursor.scale));
+    ringLayers.side1.outer.style.transform = `rotate(${s1.outer}deg)`;
+    ringLayers.side1.middle.style.transform = `rotate(${s1.middle}deg)`;
+    ringLayers.side1.inner.style.transform = `rotate(${s1.inner}deg)`;
+    ringLayers.side1.innerExtension.style.transform = `rotate(${s1.inner}deg)`;
+
+    ringLayers.side2.outer.style.transform = `rotate(${s2.outer}deg)`;
+    ringLayers.side2.middle.style.setProperty('--back-middle-rotate', `${s2.middle}deg`);
+    ringLayers.side2.inner.style.setProperty('--back-inner-rotate', `${s2.inner}deg`);
+    ringLayers.side2.cursor.style.transform = `rotate(${s2.cursor}deg)`;
   }
 
   function applyLayerSizing() {
-    const outer = layerDimensions.outer;
-
-    function setSize(el, dims, adjust = { widthPx: 0, heightPx: 0, scale: 1 }) {
-      if (!el || !dims || !outer.width || !outer.height) {
+    function setSize(el, refDims, dims, adjust = { widthPx: 0, heightPx: 0 }) {
+      if (!el || !refDims || !dims) {
         return;
       }
-      const scale = Number.isFinite(adjust.scale) ? adjust.scale : 1;
-      const widthPct = (((dims.width + adjust.widthPx) * scale) / outer.width) * 100;
-      const heightPct = (((dims.height + adjust.heightPx) * scale) / outer.height) * 100;
+      const widthPct = ((dims.width + (adjust.widthPx || 0)) / refDims.width) * 100;
+      const heightPct = ((dims.height + (adjust.heightPx || 0)) / refDims.height) * 100;
       el.style.width = `${widthPct.toFixed(4)}%`;
       el.style.height = `${heightPct.toFixed(4)}%`;
     }
 
-    setSize(ringLayers.cursor, layerDimensions.cursor);
-    setSize(ringLayers.outer, layerDimensions.outer);
-    setSize(ringLayers.middle, layerDimensions.middle, layerAdjustments.middle);
-    setSize(ringLayers.inner, layerDimensions.inner);
-    setSize(ringLayers.innerExtension, layerDimensions.innerExtension);
-    setSize(staticLayers.cap, layerDimensions.cap);
+    const d1 = layerDimensions.side1;
+    setSize(ringLayers.side1.outer, d1.outer, d1.outer);
+    setSize(ringLayers.side1.middle, d1.outer, d1.middle, layerAdjustments.side1.middle);
+    setSize(ringLayers.side1.inner, d1.outer, d1.inner);
+    setSize(ringLayers.side1.innerExtension, d1.outer, d1.innerExtension);
+    setSize(ringLayers.side1.cursor, d1.outer, d1.cursor);
+
+    const d2 = layerDimensions.side2;
+    setSize(ringLayers.side2.outer, d2.outer, d2.outer, layerAdjustments.side2.outer);
+    setSize(ringLayers.side2.middle, d2.outer, d2.middle);
+    setSize(ringLayers.side2.inner, d2.outer, d2.inner);
+    setSize(ringLayers.side2.cursor, d2.outer, d2.cursor);
   }
 
   function updateOutputs() {
-    outputs.outer.textContent = `${normalize360(state.outerDeg).toFixed(1)}°`;
-    outputs.middle.textContent = `${normalize360(state.middleDeg).toFixed(1)}°`;
-    outputs.inner.textContent = `${normalize360(state.innerDeg - state.middleDeg).toFixed(1)}°`;
-    outputs.cursor.textContent = `${normalize360(state.cursorDeg - state.outerDeg + 180).toFixed(1)}°`;
+    const active = getActiveAngles();
+    outputs.outer.textContent = `${normalize360(active.outer).toFixed(1)}°`;
+    outputs.middle.textContent = `${normalize360(active.middle).toFixed(1)}°`;
+
+    if (state.activeSide === 'side1') {
+      outputs.inner.textContent = `${normalize360(active.inner - active.middle).toFixed(1)}°`;
+      outputs.cursor.textContent = `${normalize360(active.cursor - active.outer + 180).toFixed(1)}°`;
+      return;
+    }
+
+    outputs.inner.textContent = `${normalize360(active.inner).toFixed(1)}°`;
+    outputs.cursor.textContent = `${normalize360(active.cursor).toFixed(1)}°`;
   }
 
   function saveState() {
     localStorage.setItem(STORAGE_KEYS.version, STORAGE_VERSION);
-    localStorage.setItem(STORAGE_KEYS.outerDeg, String(state.outerDeg));
-    localStorage.setItem(STORAGE_KEYS.middleDeg, String(state.middleDeg));
-    localStorage.setItem(STORAGE_KEYS.innerDeg, String(state.innerDeg));
-    localStorage.setItem(STORAGE_KEYS.cursorDeg, String(state.cursorDeg));
+    localStorage.setItem(STORAGE_KEYS.activeSide, state.activeSide);
+
+    localStorage.setItem(STORAGE_KEYS.side1OuterDeg, String(state.angles.side1.outer));
+    localStorage.setItem(STORAGE_KEYS.side1MiddleDeg, String(state.angles.side1.middle));
+    localStorage.setItem(STORAGE_KEYS.side1InnerDeg, String(state.angles.side1.inner));
+    localStorage.setItem(STORAGE_KEYS.side1CursorDeg, String(state.angles.side1.cursor));
+
+    localStorage.setItem(STORAGE_KEYS.side2OuterDeg, String(state.angles.side2.outer));
+    localStorage.setItem(STORAGE_KEYS.side2MiddleDeg, String(state.angles.side2.middle));
+    localStorage.setItem(STORAGE_KEYS.side2InnerDeg, String(state.angles.side2.inner));
+    localStorage.setItem(STORAGE_KEYS.side2CursorDeg, String(state.angles.side2.cursor));
+
     localStorage.setItem(STORAGE_KEYS.lockOuter, state.lockOuter ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.lockMiddle, state.lockMiddle ? '1' : '0');
+    localStorage.setItem(STORAGE_KEYS.lockBackOuter, state.lockBackOuter ? '1' : '0');
+    localStorage.setItem(STORAGE_KEYS.flipRadiusPct, String(state.flipRadiusPct));
+    localStorage.setItem(STORAGE_KEYS.flipAngleDeg, String(state.flipAngleDeg));
+
     localStorage.setItem(STORAGE_KEYS.snapEnabled, state.snapEnabled ? '1' : '0');
     localStorage.setItem(STORAGE_KEYS.snapStep, String(state.snapStep));
     localStorage.setItem(STORAGE_KEYS.calibrationX, String(state.calibrationX));
@@ -202,12 +287,22 @@
   }
 
   function loadState() {
-    state.outerDeg = safeNumber(localStorage.getItem(STORAGE_KEYS.outerDeg), 0);
-    state.middleDeg = safeNumber(localStorage.getItem(STORAGE_KEYS.middleDeg), 0);
-    state.innerDeg = safeNumber(localStorage.getItem(STORAGE_KEYS.innerDeg), 0);
-    state.cursorDeg = safeNumber(localStorage.getItem(STORAGE_KEYS.cursorDeg), 0);
+    const side = localStorage.getItem(STORAGE_KEYS.activeSide);
+    state.activeSide = side === 'side2' ? 'side2' : 'side1';
+
+    state.angles.side1.outer = safeNumber(localStorage.getItem(STORAGE_KEYS.side1OuterDeg), 0);
+    state.angles.side1.middle = safeNumber(localStorage.getItem(STORAGE_KEYS.side1MiddleDeg), 0);
+    state.angles.side1.inner = safeNumber(localStorage.getItem(STORAGE_KEYS.side1InnerDeg), 0);
+    state.angles.side1.cursor = safeNumber(localStorage.getItem(STORAGE_KEYS.side1CursorDeg), 0);
+
+    state.angles.side2.outer = safeNumber(localStorage.getItem(STORAGE_KEYS.side2OuterDeg), 0);
+    state.angles.side2.middle = safeNumber(localStorage.getItem(STORAGE_KEYS.side2MiddleDeg), 0);
+    state.angles.side2.inner = safeNumber(localStorage.getItem(STORAGE_KEYS.side2InnerDeg), 0);
+    state.angles.side2.cursor = safeNumber(localStorage.getItem(STORAGE_KEYS.side2CursorDeg), 0);
+
     state.lockOuter = localStorage.getItem(STORAGE_KEYS.lockOuter) !== '0';
     state.lockMiddle = localStorage.getItem(STORAGE_KEYS.lockMiddle) === '1';
+    state.lockBackOuter = localStorage.getItem(STORAGE_KEYS.lockBackOuter) !== '0';
 
     state.snapEnabled = localStorage.getItem(STORAGE_KEYS.snapEnabled) === '1';
     state.snapStep = safeNumber(localStorage.getItem(STORAGE_KEYS.snapStep), 5);
@@ -217,23 +312,48 @@
 
     state.calibrationX = safeNumber(localStorage.getItem(STORAGE_KEYS.calibrationX), 0);
     state.calibrationY = safeNumber(localStorage.getItem(STORAGE_KEYS.calibrationY), 0);
-  }
+    const rawFlipRadius = localStorage.getItem(STORAGE_KEYS.flipRadiusPct);
+    if (rawFlipRadius === null) {
+      state.flipRadiusPct = DEFAULT_FLIP_RADIUS_PCT;
+    } else {
+      state.flipRadiusPct = safeNumber(rawFlipRadius, DEFAULT_FLIP_RADIUS_PCT);
+      if (state.flipRadiusPct === 49) {
+        state.flipRadiusPct = DEFAULT_FLIP_RADIUS_PCT;
+      }
+    }
+    if (state.flipRadiusPct < MIN_FLIP_RADIUS_PCT || state.flipRadiusPct > MAX_FLIP_RADIUS_PCT) {
+      state.flipRadiusPct = DEFAULT_FLIP_RADIUS_PCT;
+    }
 
-  function updateControlValues() {
-    controls.lockOuter.checked = state.lockOuter;
-    controls.lockMiddle.checked = state.lockMiddle;
-    controls.snapToggle.checked = state.snapEnabled;
-    controls.snapStep.value = String(state.snapStep);
-    controls.calX.value = String(state.calibrationX);
-    controls.calY.value = String(state.calibrationY);
-    controls.calibrateToggle.checked = state.calibrateMode;
-    setCalibrationControlsEnabled(state.calibrateMode);
+    const rawFlipAngle = localStorage.getItem(STORAGE_KEYS.flipAngleDeg);
+    if (rawFlipAngle === null) {
+      state.flipAngleDeg = DEFAULT_FLIP_ANGLE_DEG;
+    } else {
+      state.flipAngleDeg = safeNumber(rawFlipAngle, DEFAULT_FLIP_ANGLE_DEG);
+    }
+    if (state.flipAngleDeg < MIN_FLIP_ANGLE_DEG || state.flipAngleDeg > MAX_FLIP_ANGLE_DEG) {
+      state.flipAngleDeg = DEFAULT_FLIP_ANGLE_DEG;
+    }
   }
 
   function setCalibrationControlsEnabled(enabled) {
     controls.calX.disabled = !enabled;
     controls.calY.disabled = !enabled;
     controls.calReset.disabled = !enabled;
+  }
+
+  function updateControlValues() {
+    controls.lockOuter.checked = state.lockOuter;
+    controls.lockMiddle.checked = state.lockMiddle;
+    controls.lockBackOuter.checked = state.lockBackOuter;
+    controls.snapToggle.checked = state.snapEnabled;
+    controls.snapStep.value = String(state.snapStep);
+    controls.calX.value = String(state.calibrationX);
+    controls.calY.value = String(state.calibrationY);
+    controls.flipRadius.value = String(state.flipRadiusPct);
+    controls.flipAngle.value = String(state.flipAngleDeg);
+    controls.calibrateToggle.checked = state.calibrateMode;
+    setCalibrationControlsEnabled(state.calibrateMode);
   }
 
   function pointToPolar(clientX, clientY) {
@@ -243,38 +363,50 @@
 
     const dx = clientX - centerX;
     const dy = clientY - centerY;
-    const radius = Math.hypot(dx, dy);
-    const normalizedRadius = radius / (rect.width / 2);
-
     return {
       angleRad: Math.atan2(dy, dx),
-      r: normalizedRadius
+      r: Math.hypot(dx, dy) / (rect.width / 2)
     };
   }
 
-  function isCursorGrabArea(polar) {
-    if (polar.r > cursorGrab.maxRadiusNorm) {
+  function isSide1CursorGrab(polar) {
+    const cfg = sideConfig.side1.cursorGrab;
+    if (polar.r > cfg.maxRadiusNorm) {
       return false;
     }
     const pointerDeg = polar.angleRad * DEG_PER_RAD;
-    const localDeg = normalizeSigned180(pointerDeg - state.cursorDeg - cursorGrab.zeroOffsetDeg);
-    return Math.abs(localDeg) <= cursorGrab.halfAngleDeg;
+    const cursorDeg = state.angles.side1.cursor;
+    const localDeg = normalizeSigned180(pointerDeg - cursorDeg - cfg.zeroOffsetDeg);
+    return Math.abs(localDeg) <= cfg.halfAngleDeg;
   }
 
   function ringFromPointer(polar) {
-    if (isCursorGrabArea(polar)) {
-      return 'cursor';
+    if (state.activeSide === 'side1') {
+      if (isSide1CursorGrab(polar)) {
+        return 'cursor';
+      }
+      const bands = sideConfig.side1.rings;
+      if (polar.r >= bands.outer.min && polar.r <= bands.outer.max) return 'outer';
+      if (polar.r >= bands.middle.min && polar.r < bands.middle.max) return 'middle';
+      if (polar.r >= bands.inner.min && polar.r < bands.inner.max) return 'inner';
+      return null;
     }
-    if (polar.r >= ringConfig.outer.min && polar.r <= ringConfig.outer.max) {
-      return 'outer';
-    }
-    if (polar.r >= ringConfig.middle.min && polar.r < ringConfig.middle.max) {
-      return 'middle';
-    }
-    if (polar.r >= ringConfig.inner.min && polar.r < ringConfig.inner.max) {
-      return 'inner';
-    }
+
+    const bands = sideConfig.side2.rings;
+    if (polar.r >= bands.outer.min && polar.r <= bands.outer.max) return 'outer';
+    if (polar.r >= bands.middle.min && polar.r < bands.middle.max) return 'middle';
+    if (polar.r >= bands.inner.min && polar.r < bands.inner.max) return 'inner';
+    if (polar.r >= bands.cursor.min && polar.r <= bands.cursor.max) return 'cursor';
     return null;
+  }
+
+  function isRingLocked(ring) {
+    if (state.activeSide === 'side1') {
+      if (ring === 'outer' && state.lockOuter) return true;
+      if (ring === 'middle' && state.lockMiddle) return true;
+      return false;
+    }
+    return ring === 'outer' && state.lockBackOuter;
   }
 
   function startGesture(event) {
@@ -284,14 +416,7 @@
 
     const polar = pointToPolar(event.clientX, event.clientY);
     const ring = ringFromPointer(polar);
-
-    if (!ring) {
-      return;
-    }
-    if (ring === 'outer' && state.lockOuter) {
-      return;
-    }
-    if (ring === 'middle' && state.lockMiddle) {
+    if (!ring || isRingLocked(ring)) {
       return;
     }
 
@@ -299,7 +424,7 @@
     gesture.pointerId = event.pointerId;
     gesture.ring = ring;
     gesture.startPointerRad = polar.angleRad;
-    gesture.startRingRad = getStateDeg(ring) * RAD_PER_DEG;
+    gesture.startRingRad = getAngle(state.activeSide, ring) * RAD_PER_DEG;
 
     stage.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -312,12 +437,10 @@
 
     const polar = pointToPolar(event.clientX, event.clientY);
     const delta = normalizeDelta(polar.angleRad - gesture.startPointerRad);
-    const newDeg = (gesture.startRingRad + delta) * DEG_PER_RAD;
+    setAngle(state.activeSide, gesture.ring, (gesture.startRingRad + delta) * DEG_PER_RAD);
 
-    setStateDeg(gesture.ring, newDeg);
     applyRingTransforms();
     updateOutputs();
-
     event.preventDefault();
   }
 
@@ -327,8 +450,8 @@
     }
 
     if (gesture.ring) {
-      const key = ringKey(gesture.ring);
-      state[key] = snapAngle(state[key]);
+      const current = getAngle(state.activeSide, gesture.ring);
+      setAngle(state.activeSide, gesture.ring, snapAngle(current));
     }
 
     applyRingTransforms();
@@ -345,17 +468,35 @@
     event.preventDefault();
   }
 
-  function resetRings() {
-    state.cursorDeg = 0;
-    state.outerDeg = 0;
-    state.middleDeg = 0;
-    state.innerDeg = 0;
+  function resetActiveSide() {
+    state.angles[state.activeSide] = { outer: 0, middle: 0, inner: 0, cursor: 0 };
     applyRingTransforms();
     updateOutputs();
     saveState();
   }
 
+  function setActiveSide(side) {
+    if (side !== 'side1' && side !== 'side2') {
+      return;
+    }
+    state.activeSide = side;
+    applyVisibleSide();
+    updateOutputs();
+    saveState();
+  }
+
   function bindControls() {
+    controls.toSide1.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setActiveSide('side1');
+    });
+    controls.toSide2.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setActiveSide('side2');
+    });
+    controls.toSide1.addEventListener('pointerdown', (event) => event.stopPropagation());
+    controls.toSide2.addEventListener('pointerdown', (event) => event.stopPropagation());
+
     controls.lockOuter.addEventListener('change', () => {
       state.lockOuter = controls.lockOuter.checked;
       saveState();
@@ -363,6 +504,11 @@
 
     controls.lockMiddle.addEventListener('change', () => {
       state.lockMiddle = controls.lockMiddle.checked;
+      saveState();
+    });
+
+    controls.lockBackOuter.addEventListener('change', () => {
+      state.lockBackOuter = controls.lockBackOuter.checked;
       saveState();
     });
 
@@ -378,7 +524,7 @@
       saveState();
     });
 
-    controls.resetBtn.addEventListener('click', resetRings);
+    controls.resetBtn.addEventListener('click', resetActiveSide);
 
     controls.calibrateToggle.addEventListener('change', () => {
       state.calibrateMode = controls.calibrateToggle.checked;
@@ -395,6 +541,23 @@
 
     controls.calX.addEventListener('change', commitCalibration);
     controls.calY.addEventListener('change', commitCalibration);
+    controls.flipRadius.addEventListener('change', () => {
+      const parsed = safeNumber(controls.flipRadius.value, DEFAULT_FLIP_RADIUS_PCT);
+      const clamped = Math.min(MAX_FLIP_RADIUS_PCT, Math.max(MIN_FLIP_RADIUS_PCT, parsed));
+      state.flipRadiusPct = clamped;
+      controls.flipRadius.value = String(state.flipRadiusPct);
+      applyFlipPlacement();
+      saveState();
+    });
+
+    controls.flipAngle.addEventListener('change', () => {
+      const parsed = safeNumber(controls.flipAngle.value, DEFAULT_FLIP_ANGLE_DEG);
+      const clamped = Math.min(MAX_FLIP_ANGLE_DEG, Math.max(MIN_FLIP_ANGLE_DEG, parsed));
+      state.flipAngleDeg = clamped;
+      controls.flipAngle.value = String(state.flipAngleDeg);
+      applyFlipPlacement();
+      saveState();
+    });
 
     controls.calReset.addEventListener('click', () => {
       state.calibrationX = 0;
@@ -417,23 +580,20 @@
     if (!('serviceWorker' in navigator)) {
       return;
     }
-
-    const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
-    if (!isHttp) {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
       return;
     }
-
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js').catch(() => {
-        // No-op: the app is fully functional without service worker.
-      });
+      navigator.serviceWorker.register('./service-worker.js').catch(() => { });
     });
   }
 
   function init() {
-    applyLayerSizing();
     loadState();
     updateControlValues();
+    applyFlipPlacement();
+    applyVisibleSide();
+    applyLayerSizing();
     applyRingTransforms();
     updateOutputs();
     bindControls();
